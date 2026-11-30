@@ -120,6 +120,14 @@ export class LlmClient {
         "Content-Type": "application/json",
         ...(this.apiKey ? { Authorization: `Bearer ${this.apiKey}` } : {}),
       };
+      if (hostOf(this.baseUrl) === "generativelanguage.googleapis.com") {
+        // New AI Studio auth keys (AQ., 53 chars) are rejected when sent as
+        // Bearer on Google's OpenAI-compatible endpoint (401 Invalid API key);
+        // they must travel in x-goog-api-key, and sending both headers errors
+        // with "Multiple authentication credentials received".
+        delete headers.Authorization;
+        if (this.apiKey) headers["x-goog-api-key"] = this.apiKey;
+      }
       if (hostOf(this.baseUrl) === "api.anthropic.com") {
         headers["anthropic-dangerous-direct-browser-access"] = "true";
       }
